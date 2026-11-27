@@ -1,0 +1,506 @@
+<div class="dashboard">
+
+  <!-- Dashboard Header -->
+  <header class="dashboard-header">
+    <div class="header-content">
+      <div class="brand-mark">GS</div>
+
+      <div>
+        <h1>Bharat G-Sec Yield Monitor</h1>
+        <p>Sovereign Bond Analytics &amp; Market Insights</p>
+      </div>
+    </div>
+
+    <div class="header-tag">
+      Indian Government Securities
+    </div>
+  </header>
+
+
+  <main class="dashboard-content">
+
+    <!-- Latest Yield Observations -->
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Latest G-Sec Yields</h2>
+          <p>Latest available CCIL tenor-wise yield observations.</p>
+        </div>
+
+        @if (latestResponse) {
+        <span class="date-label">
+          Observation Date: {{ latestResponse.observationDate }}
+        </span>
+        }
+      </div>
+
+      @if (loading) {
+      <div class="loading-state">
+        Loading latest yield observations...
+      </div>
+      }
+
+      @if (errorMessage) {
+      <div class="error-state">
+        {{ errorMessage }}
+      </div>
+      }
+
+      @if (latestResponse; as latest) {
+      <div class="yield-grid">
+
+        @for (yield of latest.yields; track yield.tenorBucket) {
+        <div class="yield-card">
+
+          <span class="yield-tenor">
+            {{ yield.tenorBucket }}
+          </span>
+
+          <div class="yield-value">
+            {{ yield.ytm | number:'1.2-4' }}%
+          </div>
+
+          <div class="yield-details">
+            <span>Coupon Rate</span>
+            <strong>{{ yield.couponRate | number:'1.2-2' }}%</strong>
+          </div>
+
+          <div class="yield-security">
+            {{ yield.securityName }}
+          </div>
+
+        </div>
+        }
+
+      </div>
+
+      <div class="data-source">
+        Data Source: {{ latest.dataSource }}
+      </div>
+      }
+
+    </section>
+
+
+    <!-- Historical Yield Comparison -->
+    <section class="dashboard-section">
+
+      <div class="section-heading comparison-heading">
+        <div>
+          <h2>Historical Yield Comparison</h2>
+          <p>Compare the latest yields against a historical observation date.</p>
+        </div>
+
+        <select class="period-select" [value]="selectedPeriod" (change)="onPeriodChange($any($event.target).value)">
+
+          @for (period of periods; track period.value) {
+          <option [value]="period.value" [selected]="period.value === selectedPeriod">
+            {{ period.label }}
+          </option>
+          }
+
+        </select>
+      </div>
+
+      @if (comparisonLoading) {
+      <div class="loading-state">
+        Loading historical comparison...
+      </div>
+      }
+
+      @if (comparisonError) {
+      <div class="error-state">
+        {{ comparisonError }}
+      </div>
+      }
+
+      @if (comparisonResponse; as comparison) {
+
+      @if (comparison.available && comparison.movements.length > 0) {
+
+      <div class="comparison-meta">
+        <div>
+          <span>Latest Observation</span>
+          <strong>{{ comparison.latestObservationDate }}</strong>
+        </div>
+
+        <div>
+          <span>Target Date</span>
+          <strong>{{ comparison.targetComparisonDate }}</strong>
+        </div>
+
+        @if (comparison.actualComparisonDate) {
+        <div>
+          <span>Comparison Date Used</span>
+          <strong>{{ comparison.actualComparisonDate }}</strong>
+        </div>
+        }
+      </div>
+
+      @if (comparison.estimated) {
+      <div class="estimated-notice">
+        {{ comparison.message }}
+      </div>
+      }
+
+      <div class="table-wrapper">
+        <table class="comparison-table">
+
+          <thead>
+            <tr>
+              <th>Tenor Bucket</th>
+              <th>Latest Yield</th>
+              <th>Previous Yield</th>
+              <th>Change</th>
+              <th>Movement</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (item of comparison.movements; track item.tenorBucket) {
+            <tr>
+              <td class="tenor-cell">{{ item.tenorBucket }}</td>
+
+              <td>{{ item.latestYtm | number:'1.2-4' }}%</td>
+
+              <td>{{ item.previousYtm | number:'1.2-4' }}%</td>
+
+              <td [class]="getMovementClass(item.movement)">
+                {{ formatBps(item.changeBps) }}
+              </td>
+
+              <td>
+                <span [class]="'movement-badge ' + getMovementClass(item.movement)">
+                  {{ item.movement }}
+                </span>
+              </td>
+            </tr>
+            }
+          </tbody>
+
+        </table>
+      </div>
+
+      @if (comparison.message) {
+      <p class="comparison-message">
+        {{ comparison.message }}
+      </p>
+      }
+
+      } @else if (!comparisonLoading) {
+
+      <div class="empty-state">
+        Historical comparison is not available for this period.
+        {{ comparison.message }}
+      </div>
+
+      }
+
+      }
+
+    </section>
+
+
+    <!-- Yield Curve Analysis -->
+    <section class="dashboard-section curve-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Yield Curve Analysis</h2>
+          <p>
+            Visual comparison of current and historical yields across
+            monitored maturity buckets.
+          </p>
+        </div>
+      </div>
+
+      @if (curveLoading) {
+      <div class="loading-state">
+        Loading yield curve data...
+      </div>
+      }
+
+      @if (curveError) {
+      <div class="error-state">
+        {{ curveError }}
+      </div>
+      }
+
+      <div class="curve-grid">
+
+        @for (period of curvePeriods; track period.key) {
+
+        <div class="curve-card">
+
+          <!-- Curve Card Header -->
+          <div class="curve-card-header">
+            <div>
+              <h3>{{ period.label }}</h3>
+              <p>Yield to Maturity across tenor buckets</p>
+            </div>
+
+            @if (curveResponses[period.key]?.estimated) {
+            <span class="estimated-badge">
+              Estimated Reference
+            </span>
+            }
+          </div>
+
+
+          @if (curveResponses[period.key]; as response) {
+
+          @if (response.available && response.points.length > 0) {
+
+          <!-- Curve Metadata -->
+          <div class="curve-meta">
+            <div>
+              <span>Latest Date</span>
+              <strong>{{ response.latestObservationDate }}</strong>
+            </div>
+
+            <div>
+              <span>Target Date</span>
+              <strong>{{ response.targetComparisonDate }}</strong>
+            </div>
+
+            @if (response.actualComparisonDate) {
+            <div>
+              <span>Comparison Date</span>
+              <strong>{{ response.actualComparisonDate }}</strong>
+            </div>
+            }
+          </div>
+
+          @if (response.estimated) {
+          <div class="estimated-notice">
+            {{ response.message }}
+          </div>
+          }
+
+          <!-- Yield Curve Chart -->
+          <div class="curve-chart-container">
+            <canvas baseChart [type]="'line'" [data]="getCurveChartData(period.key)" [options]="chartOptions">
+            </canvas>
+          </div>
+
+
+          <!-- Market Analysis Toggle -->
+          <div class="market-analysis-toggle">
+
+            <button type="button" class="analysis-toggle-button" [attr.aria-expanded]="expandedAnalysis[period.key]"
+              (click)="toggleMarketAnalysis(period.key)">
+
+              <span>
+                {{ expandedAnalysis[period.key]
+                ? 'Hide Market Analysis'
+                : 'View Market Analysis' }}
+              </span>
+
+              <span class="toggle-arrow">
+                {{ expandedAnalysis[period.key] ? '▲' : '▼' }}
+              </span>
+
+            </button>
+
+          </div>
+
+
+          <!-- Expandable Market Analysis -->
+          @if (expandedAnalysis[period.key]) {
+
+          <div class="inline-market-analysis">
+
+            @if (decisionLoading[period.key]) {
+            <div class="loading-state">
+              Loading market analysis...
+            </div>
+            }
+
+            @if (decisionErrors[period.key]) {
+            <div class="analysis-error">
+              <p>{{ decisionErrors[period.key] }}</p>
+
+              <button type="button" class="analysis-retry-button" (click)="retryMarketAnalysis(period.key)">
+                Retry
+              </button>
+            </div>
+            }
+
+            @if (decisionResponses[period.key]; as analysis) {
+
+            @if (analysis.available) {
+
+            @if (analysis.estimated) {
+            <div class="analysis-estimated-notice">
+              <strong>Estimated Reference:</strong>
+              This analysis uses estimated historical reference data.
+            </div>
+            }
+
+            <!-- Analysis Heading -->
+            <div class="analysis-heading">
+              <div>
+                <h4>Market Analysis</h4>
+                <p>
+                  Rule-based interpretation for
+                  {{ period.label }}.
+                </p>
+              </div>
+
+              <span class="analysis-date">
+                {{ analysis.latestObservationDate }}
+              </span>
+            </div>
+
+
+            <!-- Market Indicators -->
+            <div class="analysis-metrics">
+
+              <div class="analysis-metric-card">
+                <span class="metric-label">
+                  Overall Yield Trend
+                </span>
+
+                <strong [class]="getTrendClass(analysis.overallTrend)">
+                  {{ analysis.overallTrend }}
+                </strong>
+              </div>
+
+              <div class="analysis-metric-card">
+                <span class="metric-label">
+                  Curve Movement
+                </span>
+
+                <strong class="curve-movement">
+                  {{ analysis.curveShapeMovement }}
+                </strong>
+              </div>
+
+              <div class="analysis-metric-card">
+                <span class="metric-label">
+                  Spread Change
+                </span>
+
+                <strong class="spread-value">
+                  {{ analysis.spreadChangeBps > 0 ? '+' : '' }}{{ analysis.spreadChangeBps | number:'1.2-2' }} bps
+                </strong>
+              </div>
+
+            </div>
+
+
+            <!-- Market Summary -->
+            <div class="analysis-summary">
+              <h4>Market Overview</h4>
+              <p>{{ analysis.summary }}</p>
+            </div>
+
+
+            <!-- Analyst Insights -->
+            <div class="analyst-insights">
+
+              <h4>Analyst Insights</h4>
+
+              <div class="insights-list">
+
+                @if (analysis.insights?.length) {
+
+                @for (insight of analysis.insights; track $index) {
+                <div class="insight-item">
+                  <span class="insight-marker">•</span>
+                  <p>{{ insight }}</p>
+                </div>
+                }
+
+                } @else {
+
+                <p class="empty-insights">
+                  No additional analyst insights available for this period.
+                </p>
+
+                }
+
+              </div>
+
+            </div>
+
+            } @else {
+
+            <div class="empty-state">
+              Market analysis is unavailable for this period.
+            </div>
+
+            }
+
+            }
+
+          </div>
+
+          }
+
+          } @else {
+
+          <div class="empty-state">
+            {{ response.message || 'Yield curve data is unavailable for this period.' }}
+          </div>
+
+          }
+
+          } @else if (!curveLoading) {
+
+          <div class="empty-state">
+            Unable to load this yield curve.
+          </div>
+
+          }
+
+        </div>
+
+        }
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+
+  <!-- Dashboard Footer -->
+  <footer class="dashboard-footer">
+    <p>
+      Bharat G-Sec Yield Monitor
+      <span> | </span>
+      Sovereign Bond Analytics Platform
+    </p>
+
+    <p>
+      Market-level yield observations are provided for analytical
+      and informational purposes.
+    </p>
+
+    <!-- Manual CCIL Data Ingestion -->
+    <div class="ingestion-control">
+
+      <button type="button" class="ingestion-button" [disabled]="isIngesting" (click)="ingestCcilData()">
+
+        {{ isIngesting ? 'Fetching data...' : 'Sync Data' }}
+
+      </button>
+
+      @if (ingestionMessage) {
+      <p class="ingestion-message" [class.ingestion-success]="ingestionStatus === 'success'"
+        [class.ingestion-error]="ingestionStatus === 'error'">
+
+        {{ ingestionMessage }}
+
+      </p>
+      }
+
+    </div>
+
+  </footer>
+
+
+</div>
