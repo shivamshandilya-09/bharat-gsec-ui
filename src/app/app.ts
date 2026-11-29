@@ -51,6 +51,13 @@ export class App implements OnInit {
 
   selectedPeriod = 'ONE_MONTH';
 
+  // Tracks the currently open information popover.
+  activeInfo: string | null = null;
+
+  aboutModalOpen = false;
+  private readonly aboutSessionKey = 'bharatGsecAboutSeen';
+
+
   readonly periods = [
     { label: '1 Week', value: 'ONE_WEEK' },
     { label: '1 Month', value: 'ONE_MONTH' },
@@ -148,10 +155,31 @@ export class App implements OnInit {
   ) { }
 
   ngOnInit(): void {
+    this.aboutModalOpen =
+      typeof window !== 'undefined' &&
+      sessionStorage.getItem(this.aboutSessionKey) !== 'true';
     this.loadLatestYields();
     this.loadComparison();
     this.loadYieldCurves();
   }
+
+  // About section
+  openAboutModal(): void {
+    this.aboutModalOpen = true;
+  }
+
+  closeAboutModal(): void {
+    this.aboutModalOpen = false;
+
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(this.aboutSessionKey, 'true');
+    }
+  }
+
+  // Opens one information popover at a time.
+  toggleInfo(key: string): void {
+  this.activeInfo = this.activeInfo === key ? null : key;
+}
 
   // Triggers CCIL data ingestion manually.
   ingestCcilData(): void {

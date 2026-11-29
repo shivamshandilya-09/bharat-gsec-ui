@@ -1,7 +1,76 @@
 <div class="dashboard">
 
+  <!-- About Modal -->
+  @if (aboutModalOpen) {
+  <div class="about-overlay" (click)="closeAboutModal()">
+    <div class="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title"
+      (click)="$event.stopPropagation()">
+
+      <button type="button" class="about-close" aria-label="Close About dialog" (click)="closeAboutModal()">
+        &times;
+      </button>
+
+      <div class="about-modal-header">
+        <div class="about-logo">GS</div>
+        <h2 id="about-title">About Bharat G-Sec Yield Monitor</h2>
+        <p>Sovereign Bond Analytics &amp; Market Insights</p>
+      </div>
+
+      <div class="about-modal-content">
+
+        <div class="about-item">
+          <h3>Project Overview</h3>
+          <p>
+            Bharat G-Sec Yield Monitor is a sovereign bond market
+            monitoring and analytics platform focused on Indian
+            Central Government Securities (G-Secs).
+          </p>
+        </div>
+
+        <div class="about-item">
+          <h3>Purpose</h3>
+          <p>
+            The platform tracks government security yields and
+            presents historical comparisons and market analysis
+            in a simple, understandable format.
+          </p>
+        </div>
+
+        <div class="about-item">
+          <h3>Problem It Solves</h3>
+          <p>
+            Raw bond yield data can be difficult to interpret.
+            This platform transforms market observations into
+            meaningful trends and easy-to-understand insights.
+          </p>
+        </div>
+
+        <div class="about-item">
+          <h3>Why It Is Useful</h3>
+          <p>
+            It helps users understand how government bond yields
+            change over time, compare different maturity periods,
+            and interpret what these movements could indicate
+            about the broader interest-rate environment.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="about-modal-footer">
+        <p>For analytical and informational purposes only.</p>
+        <button type="button" class="about-explore-button" (click)="closeAboutModal()">
+          Explore Dashboard
+        </button>
+      </div>
+
+    </div>
+  </div>
+  }
+
   <!-- Dashboard Header -->
   <header class="dashboard-header">
+
     <div class="header-content">
       <div class="brand-mark">GS</div>
 
@@ -11,11 +80,17 @@
       </div>
     </div>
 
-    <div class="header-tag">
-      Indian Government Securities
-    </div>
-  </header>
+    <div class="header-actions">
+      <button type="button" class="about-button" (click)="openAboutModal()">
+        About
+      </button>
 
+      <div class="header-tag">
+        Indian Government Securities
+      </div>
+    </div>
+
+  </header>
 
   <main class="dashboard-content">
 
@@ -26,6 +101,7 @@
         <div>
           <h2>Latest G-Sec Yields</h2>
           <p>Latest available CCIL tenor-wise yield observations.</p>
+          
         </div>
 
         @if (latestResponse) {
@@ -33,6 +109,7 @@
           Observation Date: {{ latestResponse.observationDate }}
         </span>
         }
+
       </div>
 
       @if (loading) {
@@ -50,22 +127,137 @@
       @if (latestResponse; as latest) {
       <div class="yield-grid">
 
-        @for (yield of latest.yields; track yield.tenorBucket) {
+        @for (yield of latest.yields; track yield.tenorBucket; let i = $index) {
         <div class="yield-card">
 
-          <span class="yield-tenor">
-            {{ yield.tenorBucket }}
-          </span>
+          <!-- Tenor Bucket -->
+          <div class="yield-tenor">
+            <span>{{ yield.tenorBucket }}</span>
 
-          <div class="yield-value">
-            {{ yield.ytm | number:'1.2-4' }}%
+            @if (i === 0) {
+            <span class="info-anchor">
+              <button type="button" class="info-button" aria-label="About tenor bucket"
+                [attr.aria-expanded]="activeInfo === 'tenorBucket'" (click)="toggleInfo('tenorBucket')">
+                i
+              </button>
+
+              @if (activeInfo === 'tenorBucket') {
+              <div class="info-popover">
+                <strong>Tenor Bucket</strong>
+                <p>
+                  <b>Meaning:</b>
+                  A group of government securities classified by their
+                  remaining time to maturity.
+                </p>
+                <p>
+                  <b>Simple Example:</b>
+                  This card represents the {{ yield.tenorBucket }}
+                  maturity bucket. The security shown is
+                  {{ yield.securityName }}.
+                </p>
+                <p>
+                  <b>Why It Matters:</b>
+                  It helps compare yields across different maturity periods.
+                </p>
+              </div>
+              }
+            </span>
+            }
           </div>
 
+          <!-- YTM -->
+          <div class="yield-value-section">
+            <div class="yield-value-label">
+              <span>YTM</span>
+
+              @if (i === 0) {
+              <span class="info-anchor">
+                <button type="button" class="info-button" aria-label="About YTM"
+                  [attr.aria-expanded]="activeInfo === 'ytm'" (click)="toggleInfo('ytm')">
+                  i
+                </button>
+
+                @if (activeInfo === 'ytm') {
+                <div class="info-popover">
+                  <strong>Yield to Maturity (YTM)</strong>
+                  <p>
+                    <b>Meaning:</b>
+                    The estimated annualized return from buying a bond
+                    at its current market price and holding it until
+                    maturity, assuming scheduled payments are made.
+                  </p>
+                  <p>
+                    <b>Simple Example:</b>
+                    For this {{ yield.tenorBucket }} observation,
+                    the current YTM is
+                    {{ yield.ytm | number:'1.2-4' }}%, while the
+                    coupon rate is
+                    {{ yield.couponRate | number:'1.2-2' }}%.
+                    YTM reflects the bond's market price and remaining
+                    cash flows, whereas the coupon rate represents
+                    its fixed interest rate.
+                  </p>
+                  <p>
+                    <b>Why It Matters:</b>
+                    YTM helps compare the potential returns of bonds
+                    with different prices and coupon rates.
+                  </p>
+                </div>
+                }
+              </span>
+              }
+            </div>
+
+            <div class="yield-value">
+              {{ yield.ytm | number:'1.2-4' }}%
+            </div>
+          </div>
+
+          <!-- Coupon Rate -->
           <div class="yield-details">
-            <span>Coupon Rate</span>
-            <strong>{{ yield.couponRate | number:'1.2-2' }}%</strong>
+            <span class="coupon-label">
+              Coupon Rate
+
+              @if (i === 0) {
+              <span class="info-anchor">
+                <button type="button" class="info-button" aria-label="About coupon rate"
+                  [attr.aria-expanded]="activeInfo === 'couponRate'" (click)="toggleInfo('couponRate')">
+                  i
+                </button>
+
+                @if (activeInfo === 'couponRate') {
+                <div class="info-popover">
+                  <strong>Coupon Rate</strong>
+                  <p>
+                    <b>Meaning:</b>
+                    The fixed annual interest rate paid on a bond's
+                    face value.
+                  </p>
+                  <p>
+                    <b>Simple Example:</b>
+                    This security has a coupon rate of
+                    {{ yield.couponRate | number:'1.2-2' }}%.
+                    On a face value of ₹1,000, that represents
+                    ₹{{ (yield.couponRate * 10) | number:'1.2-2' }}
+                    in annual interest.
+                  </p>
+                  <p>
+                    <b>Why It Matters:</b>
+                    It tells you the interest payment promised by
+                    the bond, regardless of its current market price.
+                  </p>
+                </div>
+                }
+              </span>
+              }
+            </span>
+
+            <strong>
+              {{ yield.couponRate | number:'1.2-2' }}%
+            </strong>
           </div>
 
+          <!-- Security Name -->
           <div class="yield-security">
             {{ yield.securityName }}
           </div>
@@ -82,14 +274,53 @@
 
     </section>
 
-
     <!-- Historical Yield Comparison -->
     <section class="dashboard-section">
 
       <div class="section-heading comparison-heading">
         <div>
           <h2>Historical Yield Comparison</h2>
-          <p>Compare the latest yields against a historical observation date.</p>
+
+          <p>
+            Compare the latest yields against a historical observation date.
+
+            <span class="info-term">
+              Basis Points (bps)
+              <span class="info-anchor">
+                <button type="button" class="info-button" aria-label="What are basis points?"
+                  [attr.aria-expanded]="activeInfo === 'bps'" (click)="toggleInfo('bps')">i</button>
+
+                @if (activeInfo === 'bps') {
+                <div class="info-popover">
+                  <strong>What are Basis Points?</strong>
+                  <p>
+                    A unit used to express small changes in
+                    interest rates and bond yields.
+                  </p>
+
+                  <strong>Simple example</strong>
+                  <p>
+                    If a yield increases from 6.50% to 6.75%,
+                    it has increased by 25 basis points.
+                  </p>
+
+                  <strong>Quick reference</strong>
+                  <p>
+                    1 bps = 0.01 percentage point.
+                    100 bps = 1 percentage point.
+                  </p>
+
+                  <strong>Why does it matter?</strong>
+                  <p>
+                    It makes small yield movements easier
+                    to measure accurately.
+                  </p>
+                </div>
+                }
+              </span>
+            </span>
+
+          </p>
         </div>
 
         <select class="period-select" [value]="selectedPeriod" (change)="onPeriodChange($any($event.target).value)">
@@ -120,6 +351,7 @@
       @if (comparison.available && comparison.movements.length > 0) {
 
       <div class="comparison-meta">
+
         <div>
           <span>Latest Observation</span>
           <strong>{{ comparison.latestObservationDate }}</strong>
@@ -136,6 +368,7 @@
           <strong>{{ comparison.actualComparisonDate }}</strong>
         </div>
         }
+
       </div>
 
       @if (comparison.estimated) {
@@ -145,6 +378,7 @@
       }
 
       <div class="table-wrapper">
+
         <table class="comparison-table">
 
           <thead>
@@ -158,9 +392,13 @@
           </thead>
 
           <tbody>
+
             @for (item of comparison.movements; track item.tenorBucket) {
             <tr>
-              <td class="tenor-cell">{{ item.tenorBucket }}</td>
+
+              <td class="tenor-cell">
+                {{ item.tenorBucket }}
+              </td>
 
               <td>{{ item.latestYtm | number:'1.2-4' }}%</td>
 
@@ -175,11 +413,14 @@
                   {{ item.movement }}
                 </span>
               </td>
+
             </tr>
             }
+
           </tbody>
 
         </table>
+
       </div>
 
       @if (comparison.message) {
@@ -201,18 +442,52 @@
 
     </section>
 
-
     <!-- Yield Curve Analysis -->
     <section class="dashboard-section curve-section">
 
       <div class="section-heading">
+
         <div>
-          <h2>Yield Curve Analysis</h2>
+          <h2>
+            Yield Curve Analysis
+
+            <span class="info-anchor">
+              <button type="button" class="info-button" aria-label="What is a yield curve?"
+                [attr.aria-expanded]="activeInfo === 'yieldCurve'" (click)="toggleInfo('yieldCurve')">i</button>
+
+              @if (activeInfo === 'yieldCurve') {
+              <div class="info-popover">
+                <strong>What is a Yield Curve?</strong>
+                <p>
+                  A graph showing the relationship between
+                  government bond yields and their remaining
+                  maturity periods.
+                </p>
+
+                <strong>Simple example</strong>
+                <p>
+                  A 2-year bond yields 6.2%, a 5-year bond
+                  yields 6.5%, and a 10-year bond yields 6.8%.
+                  Plotting these yields creates a yield curve.
+                </p>
+
+                <strong>Why does it matter?</strong>
+                <p>
+                  It helps us understand how the market values
+                  short-, medium- and long-term government borrowing.
+                </p>
+              </div>
+              }
+            </span>
+
+          </h2>
+
           <p>
             Visual comparison of current and historical yields across
             monitored maturity buckets.
           </p>
         </div>
+
       </div>
 
       @if (curveLoading) {
@@ -235,6 +510,7 @@
 
           <!-- Curve Card Header -->
           <div class="curve-card-header">
+
             <div>
               <h3>{{ period.label }}</h3>
               <p>Yield to Maturity across tenor buckets</p>
@@ -242,11 +518,45 @@
 
             @if (curveResponses[period.key]?.estimated) {
             <span class="estimated-badge">
+
               Estimated Reference
+
+              <span class="info-anchor">
+                <button type="button" class="info-button" aria-label="What is an estimated reference?"
+                  [attr.aria-expanded]="activeInfo === 'estimated-' + period.key"
+                  (click)="toggleInfo('estimated-' + period.key)">i</button>
+
+                @if (activeInfo === 'estimated-' + period.key) {
+                <div class="info-popover">
+                  <strong>What does Estimated Reference mean?</strong>
+                  <p>
+                    Historical comparison data has been estimated
+                    using an alternative reference source because
+                    an exact historical CCIL observation was unavailable.
+                  </p>
+
+                  <strong>Simple example</strong>
+                  <p>
+                    If an exact six-month-old CCIL observation
+                    is missing, the dashboard may use configured
+                    historical reference data instead.
+                  </p>
+
+                  <strong>Why does it matter?</strong>
+                  <p>
+                    It helps distinguish actual historical CCIL
+                    observations from estimated comparison values.
+                    Estimated values should not be treated as exact
+                    historical market observations.
+                  </p>
+                </div>
+                }
+              </span>
+
             </span>
             }
-          </div>
 
+          </div>
 
           @if (curveResponses[period.key]; as response) {
 
@@ -254,6 +564,7 @@
 
           <!-- Curve Metadata -->
           <div class="curve-meta">
+
             <div>
               <span>Latest Date</span>
               <strong>{{ response.latestObservationDate }}</strong>
@@ -270,6 +581,7 @@
               <strong>{{ response.actualComparisonDate }}</strong>
             </div>
             }
+
           </div>
 
           @if (response.estimated) {
@@ -283,7 +595,6 @@
             <canvas baseChart [type]="'line'" [data]="getCurveChartData(period.key)" [options]="chartOptions">
             </canvas>
           </div>
-
 
           <!-- Market Analysis Toggle -->
           <div class="market-analysis-toggle">
@@ -304,7 +615,6 @@
             </button>
 
           </div>
-
 
           <!-- Expandable Market Analysis -->
           @if (expandedAnalysis[period.key]) {
@@ -340,6 +650,7 @@
 
             <!-- Analysis Heading -->
             <div class="analysis-heading">
+
               <div>
                 <h4>Market Analysis</h4>
                 <p>
@@ -351,51 +662,164 @@
               <span class="analysis-date">
                 {{ analysis.latestObservationDate }}
               </span>
-            </div>
 
+            </div>
 
             <!-- Market Indicators -->
             <div class="analysis-metrics">
 
+              <!-- Overall Yield Trend -->
               <div class="analysis-metric-card">
+
                 <span class="metric-label">
                   Overall Yield Trend
+
+                  <span class="info-anchor">
+                    <button type="button" class="info-button" aria-label="What is overall yield trend?"
+                      [attr.aria-expanded]="activeInfo === 'trend-' + period.key"
+                      (click)="toggleInfo('trend-' + period.key)">i</button>
+
+                    @if (activeInfo === 'trend-' + period.key) {
+                    <div class="info-popover">
+                      <strong>What does Overall Yield Trend mean?</strong>
+                      <p>
+                        It summarizes the general direction
+                        of yield movements across the monitored
+                        maturity buckets during the selected
+                        comparison period.
+                      </p>
+
+                      <strong>Simple example</strong>
+                      <p>
+                        If most monitored yields rise compared
+                        with one month ago, the overall trend
+                        may be classified as INCREASED.
+                      </p>
+
+                      <strong>Why does it matter?</strong>
+                      <p>
+                        It gives a quick overview of whether
+                        government bond yields have generally
+                        moved up or down.
+                      </p>
+                    </div>
+                    }
+                  </span>
                 </span>
 
                 <strong [class]="getTrendClass(analysis.overallTrend)">
                   {{ analysis.overallTrend }}
                 </strong>
+
               </div>
 
+              <!-- Curve Movement -->
               <div class="analysis-metric-card">
+
                 <span class="metric-label">
                   Curve Movement
+
+                  <span class="info-anchor">
+                    <button type="button" class="info-button" aria-label="What are steepening and flattening?"
+                      [attr.aria-expanded]="activeInfo === 'curveMovement-' + period.key"
+                      (click)="toggleInfo('curveMovement-' + period.key)">i</button>
+
+                    @if (activeInfo === 'curveMovement-' + period.key) {
+                    <div class="info-popover">
+
+                      <strong>Steepening</strong>
+                      <p>
+                        The yield curve becomes steeper when
+                        the gap between longer-term and
+                        shorter-term yields increases.
+                      </p>
+                      <p>
+                        <b>Example:</b> The spread increases
+                        from 40 bps to 60 bps. It has steepened
+                        by 20 bps.
+                      </p>
+
+                      <strong>Flattening</strong>
+                      <p>
+                        The yield curve becomes flatter when
+                        the gap between longer-term and
+                        shorter-term yields decreases.
+                      </p>
+                      <p>
+                        <b>Example:</b> The spread falls
+                        from 60 bps to 35 bps. It has flattened
+                        by 25 bps.
+                      </p>
+
+                      <strong>Why does it matter?</strong>
+                      <p>
+                        It helps identify whether the difference
+                        between longer- and shorter-term yields
+                        is widening or narrowing.
+                      </p>
+
+                    </div>
+                    }
+                  </span>
                 </span>
 
                 <strong class="curve-movement">
                   {{ analysis.curveShapeMovement }}
                 </strong>
+
               </div>
 
+              <!-- Spread Change -->
               <div class="analysis-metric-card">
+
                 <span class="metric-label">
                   Spread Change
+
+                  <span class="info-anchor">
+                    <button type="button" class="info-button" aria-label="What is spread change?"
+                      [attr.aria-expanded]="activeInfo === 'spread-' + period.key"
+                      (click)="toggleInfo('spread-' + period.key)">i</button>
+
+                    @if (activeInfo === 'spread-' + period.key) {
+                    <div class="info-popover">
+                      <strong>What does Spread Change mean?</strong>
+                      <p>
+                        It measures how the difference between
+                        the monitored longer-term and
+                        shorter-term bond yields has changed
+                        over the selected comparison period.
+                      </p>
+
+                      <strong>Simple example</strong>
+                      <p>
+                        If the spread increases from 40 bps
+                        to 60 bps, it has increased by 20 bps.
+                      </p>
+
+                      <strong>Why does it matter?</strong>
+                      <p>
+                        It helps us understand whether the gap
+                        between longer- and shorter-term yields
+                        is widening or narrowing.
+                      </p>
+                    </div>
+                    }
+                  </span>
                 </span>
 
                 <strong class="spread-value">
                   {{ analysis.spreadChangeBps > 0 ? '+' : '' }}{{ analysis.spreadChangeBps | number:'1.2-2' }} bps
                 </strong>
+
               </div>
 
             </div>
-
 
             <!-- Market Summary -->
             <div class="analysis-summary">
               <h4>Market Overview</h4>
               <p>{{ analysis.summary }}</p>
             </div>
-
 
             <!-- Analyst Insights -->
             <div class="analyst-insights">
@@ -414,11 +838,9 @@
                 }
 
                 } @else {
-
                 <p class="empty-insights">
                   No additional analyst insights available for this period.
                 </p>
-
                 }
 
               </div>
@@ -465,10 +887,9 @@
 
   </main>
 
-
-
   <!-- Dashboard Footer -->
   <footer class="dashboard-footer">
+
     <p>
       Bharat G-Sec Yield Monitor
       <span> | </span>
@@ -501,6 +922,5 @@
     </div>
 
   </footer>
-
 
 </div>
